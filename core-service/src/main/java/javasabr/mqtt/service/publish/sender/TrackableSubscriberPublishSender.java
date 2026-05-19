@@ -1,5 +1,6 @@
 package javasabr.mqtt.service.publish.sender;
 
+import java.time.Duration;
 import javasabr.mqtt.model.MqttProtocolErrors;
 import javasabr.mqtt.model.MqttUser;
 import javasabr.mqtt.model.message.MqttMessageType;
@@ -29,6 +30,8 @@ import org.jspecify.annotations.Nullable;
 public abstract class TrackableSubscriberPublishSender extends
     AbstractSubscriberPublishSender<ExternalNetworkMqttUser> {
 
+  protected static final Duration META_EXPIRATION = Duration.ofMinutes(10);
+  
   TrackableMessageCallback<OutgoingPublish> trackableMessageCallback;
   PublishRetryer publishRetryer;
 
@@ -64,7 +67,7 @@ public abstract class TrackableSubscriberPublishSender extends
     // register message id
     session
         .outMessageTracker()
-        .add(outgoingPublish.messageId(), MqttMessageType.PUBLISH);
+        .add(outgoingPublish.messageId(), MqttMessageType.PUBLISH, null, META_EXPIRATION);
     // register callback and retrier
     session
         .outgoingProcessingPublishes()
