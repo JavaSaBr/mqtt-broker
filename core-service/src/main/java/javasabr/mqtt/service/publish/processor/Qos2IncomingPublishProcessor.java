@@ -94,7 +94,7 @@ public class Qos2IncomingPublishProcessor extends TrackableIncomingPublishProces
         messageOutFactoryService
             .resolveFactory(user)
             .newPublishReceived(publish.messageId(), reasonCode));
-    incomingPublishStorage.scheduleRemoval(publish, NOT_CONFIRMED_REMOVAL_DELAY);
+    incomingPublishStorage.schedulePublishRemoval(publish, NOT_CONFIRMED_REMOVAL_DELAY);
   }
 
   @Override
@@ -176,24 +176,24 @@ public class Qos2IncomingPublishProcessor extends TrackableIncomingPublishProces
     TrackedMessageMeta messageMeta = messageTacker.stored(messageId);
     if (messageMeta == null) {
       log.warn(clientId, messageId, "[%s] No any stored information for messageId:[%d]"::formatted);
-      incomingPublishStorage.cancelScheduledRemovalIfScheduled(publish);
-      incomingPublishStorage.removeIfExist(publish);
+      incomingPublishStorage.cancelScheduledPublishRemovalIfPresent(publish);
+      incomingPublishStorage.removeIfPresent(publish);
       return true;
     } else if (messageMeta.messageType() != MqttMessageType.PUBLISH) {
       log.warn(clientId, messageMeta, messageId, 
           "[%s] Not expected tracked message meta:[%s] for messageId:[%d]"::formatted);
-      incomingPublishStorage.cancelScheduledRemovalIfScheduled(publish);
-      incomingPublishStorage.removeIfExist(publish);
+      incomingPublishStorage.cancelScheduledPublishRemovalIfPresent(publish);
+      incomingPublishStorage.removeIfPresent(publish);
       return true;
     } else if (message.messageType() != MqttMessageType.PUBLISH_RELEASE) {
       log.warn(clientId, message.messageType(), "[%s] Not expected message:[%s]"::formatted);
-      incomingPublishStorage.cancelScheduledRemovalIfScheduled(publish);
-      incomingPublishStorage.removeIfExist(publish);
+      incomingPublishStorage.cancelScheduledPublishRemovalIfPresent(publish);
+      incomingPublishStorage.removeIfPresent(publish);
       return true;
     }
     
     try {
-      incomingPublishStorage.cancelScheduledRemoval(publish);
+      incomingPublishStorage.cancelScheduledPublishRemoval(publish);
     } catch (NotScheduledForRemovalPublishStorageException e) {
       // we waited for the 'PUBLISH_RELEASE' too long and we already dropped the original publish
       log.warn(user.clientId(), messageId, publish.id(),
@@ -211,8 +211,8 @@ public class Qos2IncomingPublishProcessor extends TrackableIncomingPublishProces
       messageTacker.update(messageId, MqttMessageType.PUBLISH_COMPLETE, PublishCompletedReasonCode.SUCCESS);
     } catch (NotFoundMessageMetaException e) {
       log.warn(clientId, messageId, "[%s] No any stored information for messageId:[%d]"::formatted);
-      incomingPublishStorage.cancelScheduledRemovalIfScheduled(publish);
-      incomingPublishStorage.removeIfExist(publish);
+      incomingPublishStorage.cancelScheduledPublishRemovalIfPresent(publish);
+      incomingPublishStorage.removeIfPresent(publish);
       return true;
     }
     

@@ -52,7 +52,7 @@ public abstract class TrackableIncomingPublishProcessor<U extends NetworkMqttUse
   @Override
   protected void processImpl(U user, NetworkMqttSession session, IncomingPublish publish) {
     MessageTacker messageTacker = session.inMessageTracker();
-    messageTacker.add(publish.messageId(), MqttMessageType.PUBLISH, null, META_EXPIRATION);
+    messageTacker.add(publish.messageId(), MqttMessageType.PUBLISH, META_EXPIRATION);
     log.debug(user.clientId(), publish.messageId(), publish.id(), 
         "[%s] Register tracking messageId:[%s] for publish:[%s]"::formatted);
     super.processImpl(user, session, publish);

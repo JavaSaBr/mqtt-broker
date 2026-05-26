@@ -25,6 +25,12 @@ public interface MessageTacker {
   /**
    * @throws AlreadyRegisteredMessageMetaException if message meta for the message id is already registered.
    */
+  void add(int messageId, MqttMessageType messageType, @Nullable Duration expiration);
+
+  
+  /**
+   * @throws AlreadyRegisteredMessageMetaException if message meta for the message id is already registered.
+   */
   void add(int messageId, MqttMessageType messageType, @Nullable ReasonCode reasonCode, @Nullable Duration expiration);
   
   /**

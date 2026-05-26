@@ -44,7 +44,7 @@ public class Qos1SubscriberPublishSender extends TrackableSubscriberPublishSende
     String clientId = user.clientId();
     if (trackedMessageMeta == null) {
       log.warn(clientId, messageId, "[%s] No any stored information for messageId:[%d]"::formatted);
-      incomingPublishStorage.decreaseConsumerCount(outgoingPublish.source(), 1);
+      incomingPublishStorage.decrementConsumerCount(outgoingPublish.source(), 1);
       return true;
     }
     
@@ -73,7 +73,7 @@ public class Qos1SubscriberPublishSender extends TrackableSubscriberPublishSende
     messageTacker.removeIfExist(messageId);
     
     log.debug(clientId, messageId, "[%s] Completed publish:[%s]"::formatted);
-    incomingPublishStorage.decreaseConsumerCount(outgoingPublish.source(), 1);
+    incomingPublishStorage.decrementConsumerCount(outgoingPublish.source(), 1);
     return true;
   }
 }

@@ -38,28 +38,28 @@ public interface IncomingPublishStorage {
    */
   void remove(IncomingPublish publish);
   
-  void removeIfExist(IncomingPublish publish);
+  void removeIfPresent(IncomingPublish publish);
 
   /**
    * @throws AlreadyScheduledForRemovalPublishStorageException when this publish is already scheduled for removal
    * @throws UnknownPublishStorageException for unknown publish
    */
-  void scheduleRemoval(IncomingPublish publish, Duration delay);
+  void schedulePublishRemoval(IncomingPublish publish, Duration delay);
 
   /**
    * @throws NotScheduledForRemovalPublishStorageException when this publish has no scheduled removal entry.
    */
-  void cancelScheduledRemoval(IncomingPublish publish);
+  void cancelScheduledPublishRemoval(IncomingPublish publish);
 
-  void cancelScheduledRemovalIfScheduled(IncomingPublish publish);
+  void cancelScheduledPublishRemovalIfPresent(IncomingPublish publish);
   
   /**
    * @throws UnknownPublishStorageException for unknown publish
    */
-  void increaseConsumerCount(IncomingPublish publish, int count);
+  void incrementConsumerCount(IncomingPublish publish, int count);
   
   /**
    * @throws UnknownPublishStorageException for unknown publish
    */
-  void decreaseConsumerCount(IncomingPublish publish, int count);
+  void decrementConsumerCount(IncomingPublish publish, int count);
 }

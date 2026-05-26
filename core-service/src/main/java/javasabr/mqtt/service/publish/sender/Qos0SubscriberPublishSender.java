@@ -38,14 +38,14 @@ public class Qos0SubscriberPublishSender extends AbstractSubscriberPublishSender
 
   @Override
   protected void send(
-      ExternalNetworkMqttUser networkMqttUser,
+      ExternalNetworkMqttUser user,
       OutgoingPublish outgoingPublish,
       MqttOutMessage mqttOutMessage) {
     // for QoS 0 we don't need any confirmation from client side
-    networkMqttUser
+    user
         .sendAsync(mqttOutMessage)
         .whenComplete((_, ex) -> {
-          incomingPublishStorage.decreaseConsumerCount(outgoingPublish.source(), 1);
+          incomingPublishStorage.decrementConsumerCount(outgoingPublish.source(), 1);
           if (ex != null) {
             log.error(ex);
           }

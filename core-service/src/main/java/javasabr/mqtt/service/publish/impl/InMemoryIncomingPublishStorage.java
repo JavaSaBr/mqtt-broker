@@ -117,7 +117,7 @@ public class InMemoryIncomingPublishStorage implements IncomingPublishStorage, C
   }
 
   @Override
-  public void removeIfExist(IncomingPublish publish) {
+  public void removeIfPresent(IncomingPublish publish) {
     removeIfExist(publish.id());
   }
 
@@ -150,7 +150,7 @@ public class InMemoryIncomingPublishStorage implements IncomingPublishStorage, C
   }
 
   @Override
-  public void increaseConsumerCount(IncomingPublish publish, int count) {
+  public void incrementConsumerCount(IncomingPublish publish, int count) {
     if (count < 1) {
       throw new IllegalArgumentException("Consumers count should be positive");
     }
@@ -173,7 +173,7 @@ public class InMemoryIncomingPublishStorage implements IncomingPublishStorage, C
   }
 
   @Override
-  public void decreaseConsumerCount(IncomingPublish publish, int count) {
+  public void decrementConsumerCount(IncomingPublish publish, int count) {
     if (count < 1) {
       throw new IllegalArgumentException("Consumers count should be positive");
     }
@@ -204,7 +204,7 @@ public class InMemoryIncomingPublishStorage implements IncomingPublishStorage, C
   }
 
   @Override
-  public void scheduleRemoval(IncomingPublish publish, Duration delay) {
+  public void schedulePublishRemoval(IncomingPublish publish, Duration delay) {
     if (!containsById(publish.id())) {
       throw new UnknownPublishStorageException("Unknown publish:[%s]".formatted(publish.id()), publish.id());
     }
@@ -224,7 +224,7 @@ public class InMemoryIncomingPublishStorage implements IncomingPublishStorage, C
   }
 
   @Override
-  public void cancelScheduledRemoval(IncomingPublish publish) {
+  public void cancelScheduledPublishRemoval(IncomingPublish publish) {
     log.debug(publish.id(), "Cancel scheduled removal for publish:[%s]"::formatted);
     long stamp = scheduledRemovals.writeLock();
     try {
@@ -239,7 +239,7 @@ public class InMemoryIncomingPublishStorage implements IncomingPublishStorage, C
   }
 
   @Override
-  public void cancelScheduledRemovalIfScheduled(IncomingPublish publish) {
+  public void cancelScheduledPublishRemovalIfPresent(IncomingPublish publish) {
     log.debug(publish.id(), "Cancel scheduled removal for publish:[%s] if it exists"::formatted);
     long stamp = scheduledRemovals.writeLock();
     try {

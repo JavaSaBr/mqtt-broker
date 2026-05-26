@@ -10,12 +10,12 @@ import javasabr.mqtt.model.publish.OutgoingPublish;
 import javasabr.mqtt.model.publish.Publish;
 import javasabr.mqtt.model.publish.TrackableSimpleOutgoingPublish;
 import javasabr.mqtt.model.reason.code.DisconnectReasonCode;
-import javasabr.mqtt.model.session.MessageTacker;
 import javasabr.mqtt.model.session.MqttSession;
 import javasabr.mqtt.model.session.PublishRetryer;
 import javasabr.mqtt.model.session.TrackableMessageCallback;
 import javasabr.mqtt.model.session.TrackedMessageMeta;
 import javasabr.mqtt.network.impl.ExternalNetworkMqttUser;
+import javasabr.mqtt.network.message.out.MqttOutMessage;
 import javasabr.mqtt.service.MessageOutFactoryService;
 import javasabr.mqtt.service.message.out.factory.MqttMessageOutFactory;
 import javasabr.mqtt.service.publish.IncomingPublishStorage;
@@ -67,7 +67,7 @@ public abstract class TrackableSubscriberPublishSender extends
     // register message id
     session
         .outMessageTracker()
-        .add(outgoingPublish.messageId(), MqttMessageType.PUBLISH, null, META_EXPIRATION);
+        .add(outgoingPublish.messageId(), MqttMessageType.PUBLISH, META_EXPIRATION);
     // register callback and retrier
     session
         .outgoingProcessingPublishes()
@@ -80,11 +80,16 @@ public abstract class TrackableSubscriberPublishSender extends
       MqttSession session,
       TrackableMqttMessage message,
       Publish publish) {
-    ExternalNetworkMqttUser networkMqttUser = expectedUserType.cast(user);
     int messageId = message.messageId();
-    MessageTacker messageTacker = session.outMessageTracker();
-    TrackedMessageMeta trackedMessageMeta = messageTacker.stored(messageId);
-    return handleReceivedTrackableMessageImpl(networkMqttUser, session, message, trackedMessageMeta, publish);
+    TrackedMessageMeta trackedMessageMeta = session
+        .outMessageTracker()
+        .stored(messageId);
+    return handleReceivedTrackableMessageImpl(
+        expectedUserType.cast(user),
+        session, 
+        message,
+        trackedMessageMeta, 
+        publish);
   }
 
   protected abstract boolean handleReceivedTrackableMessageImpl(
@@ -101,8 +106,9 @@ public abstract class TrackableSubscriberPublishSender extends
     ExternalNetworkMqttUser networkMqttUser = expectedUserType.cast(user);
     String clientId = networkMqttUser.clientId();
     int messageId = publish.messageId();
-    MessageTacker outMessageTracker = session.outMessageTracker();
-    TrackedMessageMeta trackedMessageMeta = outMessageTracker.stored(messageId);
+    TrackedMessageMeta trackedMessageMeta = session
+        .outMessageTracker()
+        .stored(messageId);
     if (trackedMessageMeta == null) {
       log.warn(clientId, messageId, "[%s] No any stored information for messageId:[%d]"::formatted);
     } else if (trackedMessageMeta.messageType() != MqttMessageType.PUBLISH) {
@@ -119,15 +125,13 @@ public abstract class TrackableSubscriberPublishSender extends
       MqttMessageType trackedMessageType,
       MqttMessageType expectedTrackedMessageType,
       OutgoingPublish outgoingPublish) {
+    incomingPublishStorage.decrementConsumerCount(outgoingPublish.source(), 1);
     MqttMessageOutFactory messageOutFactory = messageOutFactoryService.resolveFactory(user);
     String reason = MqttProtocolErrors.UNEXPECTED_FLOW_STATE.formatted(
         trackedMessageType,
         expectedTrackedMessageType);
-    user.closeWithReason(messageOutFactory.newDisconnect(
-        user,
-        DisconnectReasonCode.PROTOCOL_ERROR, 
-        reason));
-    incomingPublishStorage.decreaseConsumerCount(outgoingPublish.source(), 1);
+    MqttOutMessage reasonMessage = messageOutFactory.newDisconnect(user, DisconnectReasonCode.PROTOCOL_ERROR, reason);
+    user.closeWithReason(reasonMessage);
   }
 
   protected void handleNotExpectedResponseMessage(
@@ -135,6 +139,7 @@ public abstract class TrackableSubscriberPublishSender extends
       TrackableMqttMessage receivedMessage,
       MqttMessageType expectedMessageType,
       OutgoingPublish outgoingPublish) {
+    incomingPublishStorage.decrementConsumerCount(outgoingPublish.source(), 1);
     MqttMessageOutFactory messageOutFactory = messageOutFactoryService.resolveFactory(user);
     String reason = MqttProtocolErrors.UNEXPECTED_RESPONSE_MESSAGE.formatted(
         receivedMessage.messageType(),
@@ -143,6 +148,6 @@ public abstract class TrackableSubscriberPublishSender extends
         user, 
         DisconnectReasonCode.PROTOCOL_ERROR,
         reason));
-    incomingPublishStorage.decreaseConsumerCount(outgoingPublish.source(), 1);
+    incomingPublishStorage.decrementConsumerCount(outgoingPublish.source(), 1);
   }
 }
