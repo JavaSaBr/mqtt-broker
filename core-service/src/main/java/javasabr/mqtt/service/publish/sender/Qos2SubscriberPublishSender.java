@@ -39,10 +39,8 @@ public class Qos2SubscriberPublishSender extends TrackableSubscriberPublishSende
       MqttSession session,
       TrackableMqttMessage message,
       @Nullable TrackedMessageMeta trackedMessageMeta,
-      Publish publish) {
-    if (!(publish instanceof OutgoingPublish outgoingPublish)) {
-      throw new IllegalArgumentException("Unexpected publish type:[%s]".formatted(publish));
-    }
+      OutgoingPublish outgoingPublish) {
+
     if (message instanceof PublishReceivedMqttInMessage publishReceived) {
       return handlePublishReceived(
           user,
