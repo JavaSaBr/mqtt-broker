@@ -9,6 +9,9 @@ import reactor.core.publisher.Mono;
 
 public class ReactorUtils {
 
+  public static final Mono<Boolean> MONO_FALSE = Mono.just(false);
+  public static final Mono<Boolean> MONO_TRUE = Mono.just(true);
+  
   public static Function<Boolean, Boolean> ifTrue(Runnable function) {
     return value -> {
       if (value) {

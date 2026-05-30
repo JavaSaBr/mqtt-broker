@@ -44,11 +44,12 @@ public abstract class AbstractNetworkMqttUserReleaseHandler<T extends AbstractNe
     NetworkMqttSession session = user.session();
     Mono<?> asyncActions = null;
     if (session != null) {
-      subscriptionService.cleanSubscriptions(user, session);
       MqttClientConnectionConfig connectionConfig = user.connectionConfig();
       if (connectionConfig.sessionsEnabled()) {
         asyncActions = sessionService.store(clientId, session);
       } else {
+        // so if sessions is disabled we should clear subscriptions and all pending publishes
+        subscriptionService.cleanSubscriptions(user, session);
         asyncActions = sessionService.delete(clientId, session);
       }
       user.session(null);

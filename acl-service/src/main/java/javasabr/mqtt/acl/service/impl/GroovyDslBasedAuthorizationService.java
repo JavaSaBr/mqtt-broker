@@ -23,7 +23,14 @@ public class GroovyDslBasedAuthorizationService extends AclEngineBasedAuthorizat
     } else if (Files.isDirectory(localFile)) {
       throw new AclConfigurationException("ACL configuration:[%s] is directory".formatted(resource));
     }
-    Map<Operation, Array<AclRule>> loadedAclRulesMap = AclRulesLoader.load(localFile);
+    Map<Operation, Array<AclRule>> loadedAclRulesMap;
+    try {
+      loadedAclRulesMap = AclRulesLoader.load(localFile);
+    } catch (Throwable ex) {
+      log.error(localFile, "Can't load ACL rules from:[%s]"::formatted);
+      log.error(ex);
+      throw ex;
+    }
     switchTo(new AclEngine(loadedAclRulesMap));
     log.info(resource, loadedAclRulesMap, GroovyDslBasedAuthorizationService::buildServiceDescription);
   }
