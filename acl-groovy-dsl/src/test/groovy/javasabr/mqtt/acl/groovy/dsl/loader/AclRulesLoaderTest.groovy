@@ -81,7 +81,7 @@ class AclRulesLoaderTest extends UnitSpecification {
         "1.gacl"           | AclConfigurationException | 'Only one users section allowed'
         "2.gacl"           | AclConfigurationException | 'AllOf condition can only have single-matcher members'
         "3.gacl"           | AclConfigurationException | 'AllOf condition can only have single-matcher members'
-        "4.gacl"           | MissingMethodException    | 'No signature of method: javasabr.mqtt.acl.groovy.dsl.builder.AllOfUserConditionBuilder.allOf()'
+        "4.gacl"           | MissingMethodException    | 'No signature of method: allOf for class: javasabr.mqtt.acl.groovy.dsl.builder.AllOfUserConditionBuilder'
         "5.gacl"           | AclConfigurationException | 'Invalid topic name:[/topic1/#/segment3]'
         "6.gacl"           | AclConfigurationException | 'Invalid topic filter:[/topic1/#/segment3]'
         "7.gacl"           | AclConfigurationException | 'Already included any topic condition'
