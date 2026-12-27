@@ -12,6 +12,7 @@ import javasabr.mqtt.auth.api.AuthenticationService;
 import javasabr.mqtt.auth.api.MqttCredentials;
 import javasabr.mqtt.auth.api.exception.AuthenticationConfigException;
 import javasabr.mqtt.base.util.DebugUtils;
+import javasabr.mqtt.base.util.ReactorUtils;
 import javasabr.rlib.collections.array.Array;
 import javasabr.rlib.collections.array.ArrayCollectors;
 import lombok.AccessLevel;
@@ -26,13 +27,13 @@ public class DefaultAuthenticationService implements AuthenticationService {
 
   Map<AuthenticationMethod, AuthenticationProvider> authMethodToProvider;
   Array<AuthenticationProvider> providers;
-  boolean allowAnonymous;
+  Mono<Boolean> allowAnonymous;
 
   public DefaultAuthenticationService(List<AuthenticationProvider> configuredProviders, boolean allowAnonymous) {
     if (configuredProviders.isEmpty()) {
       throw new AuthenticationConfigException("Authenticator providers are not configured");
     }
-    this.allowAnonymous = allowAnonymous;
+    this.allowAnonymous = Mono.just(allowAnonymous);
     this.authMethodToProvider = configuredProviders.stream()
         .collect(Collectors.toMap(
             AuthenticationProvider::getAuthenticationMethod,
@@ -48,7 +49,7 @@ public class DefaultAuthenticationService implements AuthenticationService {
   @Override
   public Mono<Boolean> authenticate(MqttCredentials mqttCredentials) {
     if (mqttCredentials.isAnonymous()) {
-      return Mono.just(allowAnonymous);
+      return allowAnonymous;
     } else if (mqttCredentials.isMethodDefined()) {
       AuthenticationMethod authenticationMethod = mqttCredentials.authenticationMethod();
       AuthenticationProvider provider = authMethodToProvider.get(authenticationMethod);
@@ -66,7 +67,7 @@ public class DefaultAuthenticationService implements AuthenticationService {
   private Mono<Boolean> onAuthenticationProviderNotFoundHandler(MqttCredentials request) {
     log.debug(request.clientId(), request.authenticationMethod(),
         "%s Uses unsupported authentication method '%s'"::formatted);
-    return Mono.just(false);
+    return ReactorUtils.MONO_FALSE;
   }
 
   private Mono<Boolean> tryToAuthenticate(AuthenticationProvider provider, MqttCredentials mqttCredentials) {
@@ -92,7 +93,7 @@ public class DefaultAuthenticationService implements AuthenticationService {
         authenticationMethod,
         exception.getMessage(),
         "%s Authentication provider '%s' threw an error: %s"::formatted);
-    return Mono.just(false);
+    return ReactorUtils.MONO_FALSE;
   }
 
   private static String buildServiceDescription(

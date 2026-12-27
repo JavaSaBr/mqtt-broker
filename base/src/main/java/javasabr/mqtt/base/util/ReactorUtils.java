@@ -1,5 +1,6 @@
 package javasabr.mqtt.base.util;
 
+import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -25,6 +26,15 @@ public class ReactorUtils {
     return value -> {
       if (value) {
         function.accept(arg);
+      }
+      return value;
+    };
+  }
+
+  public static <A, B> Function<Boolean, Boolean> doIfTrue(A arg1, B arg2, BiConsumer<A, B> function) {
+    return value -> {
+      if (value) {
+        function.accept(arg1, arg2);
       }
       return value;
     };

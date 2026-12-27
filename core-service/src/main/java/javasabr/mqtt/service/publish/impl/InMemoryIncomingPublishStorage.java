@@ -118,10 +118,10 @@ public class InMemoryIncomingPublishStorage implements IncomingPublishStorage, C
 
   @Override
   public void removeIfPresent(IncomingPublish publish) {
-    removeIfExist(publish.id());
+    removeIfPresent(publish.id());
   }
 
-  private void removeIfExist(UUID publishId) {
+  private void removeIfPresent(UUID publishId) {
     IncomingPublish wasRemoved;
     long stamp = storedPublishes.writeLock();
     try {
@@ -279,7 +279,7 @@ public class InMemoryIncomingPublishStorage implements IncomingPublishStorage, C
             publishId,
             MutableRefToRefDictionary::remove);
         if (removedFromMap != null) {
-          removeIfExist(publishId);
+          removeIfPresent(publishId);
         }
       }
       localContainer.clear();

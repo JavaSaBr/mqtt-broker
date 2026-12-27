@@ -1,7 +1,7 @@
 package javasabr.mqtt.service.message.handler.impl;
 
+import static javasabr.mqtt.base.util.ReactorUtils.doIfTrue;
 import static javasabr.mqtt.base.util.ReactorUtils.ifTrue;
-import static javasabr.mqtt.model.reason.code.ConnectAckReasonCode.BAD_USER_NAME_OR_PASSWORD;
 
 import java.time.Duration;
 import java.util.List;
@@ -17,6 +17,7 @@ import javasabr.mqtt.model.exception.ConnectionRejectException;
 import javasabr.mqtt.model.message.MqttMessageType;
 import javasabr.mqtt.model.reason.code.ConnectAckReasonCode;
 import javasabr.mqtt.network.MqttConnection;
+import javasabr.mqtt.network.impl.AbstractNetworkMqttUser;
 import javasabr.mqtt.network.impl.ExternalNetworkMqttUser;
 import javasabr.mqtt.network.message.in.ConnectMqttInMessage;
 import javasabr.mqtt.network.message.out.MqttOutMessage;
@@ -92,14 +93,25 @@ public class ConnectInMqttInMessageHandler
         message.password(),
         AuthenticationMethod.fromValue(message.authenticationMethod()),
         message.authenticationData());
+    
     authenticationService
         .authenticate(mqttCredentials)
-        .flatMap(ifTrue(
-            user,
-            message, this::registerClient, BAD_USER_NAME_OR_PASSWORD, connectAckReasonCode -> reject(user, connectAckReasonCode)))
-        .flatMap(ifTrue(
-            user,
-            message, this::restoreSession, ConnectAckReasonCode.CLIENT_IDENTIFIER_NOT_VALID, connectAckReasonCode -> reject(user, connectAckReasonCode)))
+        .flatMap(authenticated -> {
+          if (authenticated) {
+            return registerClient(user, message);
+          } else {
+            reject(user, ConnectAckReasonCode.BAD_USER_NAME_OR_PASSWORD);
+            return Mono.empty();
+          }
+        })
+        .flatMap(registered -> {
+          if (registered) {
+            return restoreSession(user, message);
+          } else {
+            reject(user, ConnectAckReasonCode.CLIENT_IDENTIFIER_NOT_VALID);
+            return Mono.empty();
+          }
+        })
         .subscribe();
   }
   
@@ -109,13 +121,16 @@ public class ConnectInMqttInMessageHandler
         .newConnectAck(user, connectAckReasonCode));
   }
 
-  private Mono<Boolean> registerClient(ExternalNetworkMqttUser user, ConnectMqttInMessage networkPacket) {
+  /**
+   * @return async true if registration was successful.
+   */
+  private Mono<Boolean> registerClient(ExternalNetworkMqttUser user, ConnectMqttInMessage message) {
 
-    String requestedClientId = networkPacket.clientId();
+    String requestedClientId = message.clientId();
     if (StringUtils.isNotEmpty(requestedClientId)) {
       return clientIdRegistry
           .register(requestedClientId)
-          .map(ifTrue(requestedClientId, user::clientId));
+          .map(doIfTrue(user, requestedClientId, AbstractNetworkMqttUser::clientId));
     }
 
     MqttVersion mqttVersion = user
@@ -132,21 +147,21 @@ public class ConnectInMqttInMessageHandler
         .generate()
         .flatMap(newClientId -> clientIdRegistry
             .register(newClientId)
-            .map(ifTrue(newClientId, user::clientId)));
+            .map(doIfTrue(user, newClientId, AbstractNetworkMqttUser::clientId)));
   }
 
   private Mono<Boolean> restoreSession(ConfigurableNetworkMqttUser user, ConnectMqttInMessage message) {
     if (message.cleanStart()) {
       return sessionService
           .createClean(user.clientId())
-          .flatMap(session -> onConnected(user, session, message, false));
+          .flatMap(session -> completeConnectHandshake(user, session, message, false));
     } else {
       return sessionService
           .restore(user.clientId())
-          .flatMap(session -> onConnected(user, session, message, true))
+          .flatMap(session -> completeConnectHandshake(user, session, message, true))
           .switchIfEmpty(Mono.defer(() -> sessionService
               .createClean(user.clientId())
-              .flatMap(session -> onConnected(user, session, message, false))));
+              .flatMap(session -> completeConnectHandshake(user, session, message, false))));
     }
   }
 
@@ -204,7 +219,7 @@ public class ConnectInMqttInMessageHandler
     };
   }
 
-  private Mono<Boolean> onConnected(
+  private Mono<Boolean> completeConnectHandshake(
       ConfigurableNetworkMqttUser user,
       NetworkMqttSession session,
       ConnectMqttInMessage message,

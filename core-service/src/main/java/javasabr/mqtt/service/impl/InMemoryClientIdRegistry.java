@@ -17,6 +17,7 @@ import reactor.core.publisher.Mono;
 public class InMemoryClientIdRegistry implements ClientIdRegistry {
 
   private static final Object CLIENT_ID_VALUE = new Object();
+  private static final int MAX_GENERATION_ATTEMPTS = 100;
 
   LockableRefToRefDictionary<String, Object> clientIdRegistry;
   LockableOperations<LockableRefToRefDictionary<String, Object>> clientIdOps;
@@ -39,13 +40,11 @@ public class InMemoryClientIdRegistry implements ClientIdRegistry {
     if (!validate(clientId)) {
       return ReactorUtils.MONO_FALSE;
     } else {
-      return clientIdOps.getInWriteLock(clientId, (registry, id) -> {
-        if (registry.containsKey(id)) {
-          return ReactorUtils.MONO_FALSE;
-        }
-        registry.put(id, CLIENT_ID_VALUE);
-        return ReactorUtils.MONO_TRUE;
-      });
+      Object marker = clientIdOps.getInWriteLock(
+          clientId, 
+          CLIENT_ID_VALUE,
+          MutableRefToRefDictionary::put);
+      return marker == null ? ReactorUtils.MONO_TRUE : ReactorUtils.MONO_FALSE;
     }
   }
 
@@ -70,11 +69,18 @@ public class InMemoryClientIdRegistry implements ClientIdRegistry {
 
   @Override
   public Mono<String> generate() {
-    while (true) {
-      String clientId = UUID.randomUUID().toString();
-      if (!clientIdOps.getBooleanInReadLock(clientId, Dictionary::containsKey)) {
-        return Mono.just(clientId);
+    String clientId = UUID.randomUUID().toString();
+    long stamp = clientIdRegistry.readLock();
+    try {
+      for (int attempt = 0; attempt < MAX_GENERATION_ATTEMPTS; attempt++) {
+        if (!clientIdRegistry.containsKey(clientId)) {
+          return Mono.just(clientId);
+        }
+        clientId = UUID.randomUUID().toString();
       }
+      return Mono.error(new IllegalStateException("Can't generate new client id"));
+    } finally {
+      clientIdRegistry.readUnlock(stamp);
     }
   }
 }
