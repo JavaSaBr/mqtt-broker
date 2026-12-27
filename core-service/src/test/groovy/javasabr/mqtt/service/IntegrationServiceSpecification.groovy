@@ -186,6 +186,7 @@ abstract class IntegrationServiceSpecification extends BaseSpecification {
         serverConnectionConfig.maxMessageSize(),
         serverConnectionConfig.topicAliasMaxValue(),
         0,
+        true,
         false,
         false))
 

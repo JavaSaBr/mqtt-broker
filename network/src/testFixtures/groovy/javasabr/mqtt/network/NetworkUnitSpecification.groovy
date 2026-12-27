@@ -261,6 +261,7 @@ class NetworkUnitSpecification extends UnitSpecification {
         maxPacketSize,
         topicAliasMaxValue,
         keepAlive,
+        mqttVersion == MqttVersion.MQTT_3_1_1 || sessionExpiryInterval > 0,
         requestResponseInformation,
         requestProblemInformation)
   }
