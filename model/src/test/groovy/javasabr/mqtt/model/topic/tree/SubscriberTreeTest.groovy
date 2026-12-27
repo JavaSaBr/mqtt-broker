@@ -568,7 +568,7 @@ class SubscriberTreeTest extends UnitSpecification {
         previous.subscription() == originalSub
   }
 
-  def "should extend shared subscription group on multiply subscribing by the same topic"() {
+  def "should not allow duplicated clients for shared subscription"() {
     given:
         ConcurrentSubscriberTree subscriberTree = new ConcurrentSubscriberTree()
         def owner1 = makeUser("id1")
@@ -597,7 +597,9 @@ class SubscriberTreeTest extends UnitSpecification {
         matched.size() == 1
         matched.first().user() == owner2
     when:
+        // we have [id1, id2] order
         subscriberTree.subscribe(owner1, makeSharedSubscription('$share/group1/topic/name1'))
+        // now we will have [id2, id1] because duplicated subscription will remove prev and put new
         matched = subscriberTree
             .matches(TopicName.valueOf("topic/name1"))
             .toSet()
@@ -617,7 +619,7 @@ class SubscriberTreeTest extends UnitSpecification {
             .toSet()
     then:
         matched.size() == 1
-        matched.first().user() == owner1
+        matched.first().user() == owner2
   }
 
   static def makeUser(String id) {

@@ -49,7 +49,7 @@ mug = "10.3"
 [libraries]
 rlib-network = { module = "javasabr.rlib:rlib-network", version.ref = "rlib" }
 rlib-logger-api = { module = "javasabr.rlib:rlib-logger-api", version.ref = "rlib" }
-rlib-logger-slf4j = { module = "javasabr.rlib:rlib-logger-slf4j", version.ref = "rlib" }
+rlib-logger-slf4j-impl = { module = "javasabr.rlib:rlib-logger-slf4j-impl", version.ref = "rlib" }
 rlib-logger-impl = { module = "javasabr.rlib:rlib-logger-impl", version.ref = "rlib" }
 rlib-collections = { module = "javasabr.rlib:rlib-collections", version.ref = "rlib" }
 spring-core = { module = "org.springframework:spring-core", version.ref = "spring" }

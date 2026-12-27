@@ -1,5 +1,6 @@
 package javasabr.mqtt.base.util;
 
+import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -9,6 +10,9 @@ import reactor.core.publisher.Mono;
 
 public class ReactorUtils {
 
+  public static final Mono<Boolean> MONO_FALSE = Mono.just(false);
+  public static final Mono<Boolean> MONO_TRUE = Mono.just(true);
+  
   public static Function<Boolean, Boolean> ifTrue(Runnable function) {
     return value -> {
       if (value) {
@@ -22,6 +26,15 @@ public class ReactorUtils {
     return value -> {
       if (value) {
         function.accept(arg);
+      }
+      return value;
+    };
+  }
+
+  public static <A, B> Function<Boolean, Boolean> doIfTrue(A arg1, B arg2, BiConsumer<A, B> function) {
+    return value -> {
+      if (value) {
+        function.accept(arg1, arg2);
       }
       return value;
     };

@@ -45,7 +45,7 @@ public class Qos0SubscriberPublishSender extends AbstractSubscriberPublishSender
     user
         .sendAsync(mqttOutMessage)
         .whenComplete((_, ex) -> {
-          incomingPublishStorage.decreaseConsumerCount(outgoingPublish.source(), 1);
+          incomingPublishStorage.decrementConsumerCount(outgoingPublish.source(), 1);
           if (ex != null) {
             log.error(ex);
           }

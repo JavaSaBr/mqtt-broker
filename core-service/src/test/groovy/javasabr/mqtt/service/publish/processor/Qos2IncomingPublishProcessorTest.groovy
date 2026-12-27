@@ -211,7 +211,7 @@ class Qos2IncomingPublishProcessorTest extends QosIncomingPublishProcessorTest {
         def expectedMessageId = 35
         def session = user.session()
         def inMessageTracker = session.inMessageTracker()
-        inMessageTracker.add(expectedMessageId, MqttMessageType.PUBLISH, PublishReceivedReasonCode.NO_MATCHING_SUBSCRIBERS)
+        inMessageTracker.addWithReasonCode(expectedMessageId, MqttMessageType.PUBLISH, PublishReceivedReasonCode.NO_MATCHING_SUBSCRIBERS)
         def incomingPublish = preparePublish(
             expectedMessageId, 
             QoS.EXACTLY_ONCE,
@@ -334,7 +334,7 @@ class Qos2IncomingPublishProcessorTest extends QosIncomingPublishProcessorTest {
           reasonCode() == PublishReceivedReasonCode.SUCCESS
         }
     when: 'simulate timeout cleanup before PUBREL arrives'
-        defaultIncomingPublishStorage.cancelScheduledRemoval(incomingPublish)
+        defaultIncomingPublishStorage.cancelScheduledPublishRemoval(incomingPublish)
         def publishRelease = PublishReleaseMqttInMessage
             .of(expectedMessageId, PublishReleaseReasonCode.SUCCESS)
         defaultPublishReleaseMqttInMessageHandler.processValidMessage(publisher, publishRelease)
@@ -389,7 +389,7 @@ class Qos2IncomingPublishProcessorTest extends QosIncomingPublishProcessorTest {
         inMessageTracker.stored(expectedMessageId) == null
         session.incomingProcessingPublishes().size() == 0
     when:
-        defaultIncomingPublishStorage.scheduleRemoval(incomingPublish, Duration.ofSeconds(1))
+        defaultIncomingPublishStorage.schedulePublishRemoval(incomingPublish, Duration.ofSeconds(1))
     then:
         def exception = thrown(UnknownPublishStorageException)
         exception.id() == incomingPublish.id()

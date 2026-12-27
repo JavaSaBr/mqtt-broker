@@ -39,10 +39,8 @@ public class Qos2SubscriberPublishSender extends TrackableSubscriberPublishSende
       MqttSession session,
       TrackableMqttMessage message,
       @Nullable TrackedMessageMeta trackedMessageMeta,
-      Publish publish) {
-    if (!(publish instanceof OutgoingPublish outgoingPublish)) {
-      throw new IllegalArgumentException("Unexpected publish type:[%s]".formatted(publish));
-    }
+      OutgoingPublish outgoingPublish) {
+
     if (message instanceof PublishReceivedMqttInMessage publishReceived) {
       return handlePublishReceived(
           user,
@@ -96,7 +94,7 @@ public class Qos2SubscriberPublishSender extends TrackableSubscriberPublishSende
             .resolveFactory(user)
             .newPublishRelease(messageId, PublishReleaseReasonCode.PACKET_IDENTIFIER_NOT_FOUND));
       }
-      incomingPublishStorage.decreaseConsumerCount(outgoingPublish.source(), 1);
+      incomingPublishStorage.decrementConsumerCount(outgoingPublish.source(), 1);
       return true;
     }
     
@@ -118,7 +116,7 @@ public class Qos2SubscriberPublishSender extends TrackableSubscriberPublishSende
           "[%s] Received error response:[%s] for publish:[%s]"::formatted);
       // we can cancel the flow
       messageTacker.removeIfExist(messageId);
-      incomingPublishStorage.decreaseConsumerCount(outgoingPublish.source(), 1);
+      incomingPublishStorage.decrementConsumerCount(outgoingPublish.source(), 1);
       return true;
     }
 
@@ -146,7 +144,7 @@ public class Qos2SubscriberPublishSender extends TrackableSubscriberPublishSende
     // if we unknown this flow
     if (trackedMessageMeta == null) {
       log.warn(clientId, messageId, "[%s] No any stored information for messageId:[%d]"::formatted);
-      incomingPublishStorage.decreaseConsumerCount(outgoingPublish.source(), 1);
+      incomingPublishStorage.decrementConsumerCount(outgoingPublish.source(), 1);
       return;
     }
 
@@ -171,7 +169,7 @@ public class Qos2SubscriberPublishSender extends TrackableSubscriberPublishSende
     // finish the flow
     MessageTacker messageTacker = session.outMessageTracker();
     messageTacker.removeIfExist(messageId);
-    incomingPublishStorage.decreaseConsumerCount(outgoingPublish.source(), 1);
+    incomingPublishStorage.decrementConsumerCount(outgoingPublish.source(), 1);
   }
   
   private static MqttMessageType calculateExpectedMessageType(@Nullable TrackedMessageMeta trackedMessageMeta) {

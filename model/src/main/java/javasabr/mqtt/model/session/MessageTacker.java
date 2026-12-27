@@ -20,18 +20,31 @@ public interface MessageTacker {
   /**
    * @throws AlreadyRegisteredMessageMetaException if message meta for the message id is already registered.
    */
-  void add(int messageId, MqttMessageType messageType, @Nullable ReasonCode reasonCode);
+  void addWithReasonCode(int messageId, MqttMessageType messageType, @Nullable ReasonCode reasonCode);
 
   /**
    * @throws AlreadyRegisteredMessageMetaException if message meta for the message id is already registered.
    */
-  void add(int messageId, MqttMessageType messageType, @Nullable ReasonCode reasonCode, @Nullable Duration expiration);
+  void addWithExpiration(int messageId, MqttMessageType messageType, @Nullable Duration expiration);
+
+  
+  /**
+   * @throws AlreadyRegisteredMessageMetaException if message meta for the message id is already registered.
+   */
+  void add(
+      int messageId, 
+      MqttMessageType messageType, 
+      @Nullable ReasonCode reasonCode,
+      @Nullable Duration expiration);
   
   /**
    * @return updated version of the meta.
    * @throws NotFoundMessageMetaException if message meta doesn't exist for the message id.
    */
-  TrackedMessageMeta update(int messageId, MqttMessageType messageType, @Nullable ReasonCode reasonCode);
+  TrackedMessageMeta update(
+      int messageId,
+      MqttMessageType messageType,
+      @Nullable ReasonCode reasonCode);
 
   /**
    * @throws NotFoundMessageMetaException if message meta doesn't exist for the message id.

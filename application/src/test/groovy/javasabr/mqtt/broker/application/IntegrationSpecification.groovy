@@ -99,6 +99,7 @@ class IntegrationSpecification extends BaseSpecification {
         serverConnConfig.maxMessageSize(),
         serverConnConfig.topicAliasMaxValue(),
         MqttProperties.SERVER_KEEP_ALIVE_DEFAULT,
+        true,
         false,
         false)
     def connectionRef = new AtomicReference<MqttConnection>()
@@ -127,6 +128,7 @@ class IntegrationSpecification extends BaseSpecification {
         serverConnConfig.maxMessageSize(),
         serverConnConfig.topicAliasMaxValue(),
         MqttProperties.SERVER_KEEP_ALIVE_DEFAULT,
+        true,
         false,
         false)
     def connectionRef = new AtomicReference<MqttConnection>()

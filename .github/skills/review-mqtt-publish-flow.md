@@ -32,9 +32,11 @@ Trace the full publish lifecycle, not a single class in isolation:
 - Verify unexpected response types or phases close the client and perform cleanup instead of only logging.
 - Verify late or missing QoS 1/2 acknowledgements do not leave message ids busy or processing callbacks registered forever.
 - Verify retained replacement/removal returns the previous retained publish when ownership transfer depends on it.
+- Verify empty retained payload handling (delete semantics) stays inside retain service/tree logic, not duplicated in callers.
 - Verify delayed-cleanup paths remove both the publish entry and any owned `PublishData`.
 - Verify scheduled-removal APIs and exceptions describe scheduling state, not a different storage state.
 - Verify CAS-based clear/remove helpers return removed objects only on successful mutation.
+- Verify storage/tracker mutation keeps lookup+state change consistency (single lock/critical section unless an atomic tradeoff is intentional and documented).
 
 ## QoS-specific review prompts
 
@@ -53,6 +55,7 @@ Trace the full publish lifecycle, not a single class in isolation:
 - Is `PUBREC` / `PUBREL` / `PUBCOMP` phase state updated consistently?
 - Does timeout or scheduled cleanup also clear session-side state when needed?
 - Do late `PUBREL` and unknown-message-id paths produce the correct MQTT result and cleanup?
+- Do wrong-phase or wrong-type responses trigger protocol-close and full tracker/session cleanup (not log-only handling)?
 
 ## Files commonly involved
 
@@ -69,6 +72,7 @@ Trace the full publish lifecycle, not a single class in isolation:
 - Look for both happy-path and terminal-path assertions.
 - For delayed cleanup, expect one direct contract test and one eventual-cleanup test with a short delay.
 - If a stricter managed-state contract exists, verify tests create publishes through the real storage/service path.
+- Expect explicit assertions for late/unknown/wrong-phase response handling, including protocol-close and ownership release paths.
 
 ## Workflow
 
@@ -95,4 +99,6 @@ git --no-pager diff base-branch...HEAD -- model/src/main/java/javasabr/mqtt/mode
 - retained ownership transferred without decrementing the replaced publish
 - stale object returned from failed CAS clear/remove
 - timeout cleanup removing storage state but leaving session state behind
+- retained-delete behavior split across callers instead of retain service/tree contracts
+- wrong-phase QoS 2 response handled as warning while tracker/session state stays registered
 - tests covering success only while missing failure, late-response, or timeout paths

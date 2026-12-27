@@ -25,7 +25,7 @@ public class ConcurrentSubscriberTree implements ThreadSafe {
   public SingleSubscriber subscribe(MqttUser user, Subscription subscription) {
     return rootNode.subscribe(0, user, subscription, subscription.topicFilter());
   }
-
+  
   public boolean unsubscribe(MqttUser user, TopicFilter topicFilter) {
     return rootNode.unsubscribe(0, user, topicFilter);
   }

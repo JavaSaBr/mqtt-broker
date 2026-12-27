@@ -36,15 +36,13 @@ public class Qos1SubscriberPublishSender extends TrackableSubscriberPublishSende
       MqttSession session,
       TrackableMqttMessage message,
       @Nullable TrackedMessageMeta trackedMessageMeta,
-      Publish publish) {
-    if (!(publish instanceof OutgoingPublish outgoingPublish)) {
-      throw new IllegalArgumentException("Unexpected publish type:[%s]".formatted(publish));
-    }
-    int messageId = message.messageId();
+      OutgoingPublish outgoingPublish) {
+
     String clientId = user.clientId();
+    int messageId = message.messageId();
     if (trackedMessageMeta == null) {
       log.warn(clientId, messageId, "[%s] No any stored information for messageId:[%d]"::formatted);
-      incomingPublishStorage.decreaseConsumerCount(outgoingPublish.source(), 1);
+      incomingPublishStorage.decrementConsumerCount(outgoingPublish.source(), 1);
       return true;
     }
     
@@ -73,7 +71,7 @@ public class Qos1SubscriberPublishSender extends TrackableSubscriberPublishSende
     messageTacker.removeIfExist(messageId);
     
     log.debug(clientId, messageId, "[%s] Completed publish:[%s]"::formatted);
-    incomingPublishStorage.decreaseConsumerCount(outgoingPublish.source(), 1);
+    incomingPublishStorage.decrementConsumerCount(outgoingPublish.source(), 1);
     return true;
   }
 }

@@ -139,14 +139,14 @@ class InMemoryIncomingPublishStorageTest extends UnitSpecification {
         def cleanIntervalInMs = 1000
         def publishStorage = new InMemoryIncomingPublishStorage(dataStorage, cleanIntervalInMs)
         def incomingPublish = createAndStorePublish(publishStorage)
-        publishStorage.increaseConsumerCount(incomingPublish, 3)
+        publishStorage.incrementConsumerCount(incomingPublish, 3)
     when:
-        publishStorage.decreaseConsumerCount(incomingPublish, 2)
+        publishStorage.decrementConsumerCount(incomingPublish, 2)
     then:
         publishStorage.storedPublishes.size() == 1
         publishStorage.storedPublishes.containsKey(incomingPublish.id())
     when:
-        publishStorage.decreaseConsumerCount(incomingPublish, 1)
+        publishStorage.decrementConsumerCount(incomingPublish, 1)
     then:
         publishStorage.storedPublishes.isEmpty()
     cleanup:
@@ -161,7 +161,7 @@ class InMemoryIncomingPublishStorageTest extends UnitSpecification {
         def incomingPublish = createAndStorePublish(publishStorage)
         publishStorage.remove(incomingPublish)
     when:
-        publishStorage.increaseConsumerCount(incomingPublish, 1)
+        publishStorage.incrementConsumerCount(incomingPublish, 1)
     then:
         def exception = thrown(UnknownPublishStorageException)
         exception.message == "Unknown publish:[${incomingPublish.id()}]"
@@ -177,9 +177,9 @@ class InMemoryIncomingPublishStorageTest extends UnitSpecification {
         def cleanIntervalInMs = 1000
         def publishStorage = new InMemoryIncomingPublishStorage(dataStorage, cleanIntervalInMs)
         def incomingPublish = createAndStorePublish(publishStorage)
-        publishStorage.increaseConsumerCount(incomingPublish, 1)
+        publishStorage.incrementConsumerCount(incomingPublish, 1)
     when:
-        publishStorage.decreaseConsumerCount(incomingPublish, 2)
+        publishStorage.decrementConsumerCount(incomingPublish, 2)
     then:
         def exception = thrown(IllegalArgumentException)
         exception.message == "Unexpected result of decreaseConsumerCount:[-1] for publish:[${incomingPublish.id()}]"
@@ -196,7 +196,7 @@ class InMemoryIncomingPublishStorageTest extends UnitSpecification {
         def incomingPublish = createAndStorePublish(publishStorage)
         def testDelay = Duration.ofSeconds(5)
     when:
-        publishStorage.scheduleRemoval(incomingPublish, testDelay)
+        publishStorage.schedulePublishRemoval(incomingPublish, testDelay)
     then:
         publishStorage.scheduledRemovals.size() == 1
         publishStorage.scheduledRemovals.containsKey(incomingPublish.id())
@@ -211,9 +211,9 @@ class InMemoryIncomingPublishStorageTest extends UnitSpecification {
         def publishStorage = new InMemoryIncomingPublishStorage(dataStorage, cleanupIntervalInMs)
         def incomingPublish = createAndStorePublish(publishStorage)
         def testDelay = Duration.ofSeconds(5)
-        publishStorage.scheduleRemoval(incomingPublish, testDelay)
+        publishStorage.schedulePublishRemoval(incomingPublish, testDelay)
     when:
-        publishStorage.scheduleRemoval(incomingPublish, testDelay)
+        publishStorage.schedulePublishRemoval(incomingPublish, testDelay)
     then:
         def exception = thrown(AlreadyScheduledForRemovalPublishStorageException)
         exception.message == "Publish:[${incomingPublish.id()}] is already scheduled for removal"
@@ -230,7 +230,7 @@ class InMemoryIncomingPublishStorageTest extends UnitSpecification {
         def incomingPublish = createAndStorePublish(publishStorage)
         publishStorage.remove(incomingPublish)
     when:
-        publishStorage.scheduleRemoval(incomingPublish, Duration.ofSeconds(5))
+        publishStorage.schedulePublishRemoval(incomingPublish, Duration.ofSeconds(5))
     then:
         def exception = thrown(UnknownPublishStorageException)
         exception.message == "Unknown publish:[${incomingPublish.id()}]"
@@ -246,9 +246,9 @@ class InMemoryIncomingPublishStorageTest extends UnitSpecification {
         def cleanupIntervalInMs = 1000
         def publishStorage = new InMemoryIncomingPublishStorage(dataStorage, cleanupIntervalInMs)
         def incomingPublish = createAndStorePublish(publishStorage)
-        publishStorage.scheduleRemoval(incomingPublish, Duration.ofSeconds(5))
+        publishStorage.schedulePublishRemoval(incomingPublish, Duration.ofSeconds(5))
     when:
-        publishStorage.cancelScheduledRemoval(incomingPublish)
+        publishStorage.cancelScheduledPublishRemoval(incomingPublish)
     then:
         publishStorage.scheduledRemovals.isEmpty()
         publishStorage.storedPublishes.containsKey(incomingPublish.id())
@@ -263,7 +263,7 @@ class InMemoryIncomingPublishStorageTest extends UnitSpecification {
         def publishStorage = new InMemoryIncomingPublishStorage(dataStorage, cleanupIntervalInMs)
         def incomingPublish = createAndStorePublish(publishStorage)
     when:
-        publishStorage.cancelScheduledRemoval(incomingPublish)
+        publishStorage.cancelScheduledPublishRemoval(incomingPublish)
     then:
         def exception = thrown(NotScheduledForRemovalPublishStorageException)
         exception.message == "Publish:[${incomingPublish.id()}] is not scheduled for removal"
@@ -278,9 +278,9 @@ class InMemoryIncomingPublishStorageTest extends UnitSpecification {
         def cleanupIntervalInMs = 10
         def publishStorage = new InMemoryIncomingPublishStorage(dataStorage, cleanupIntervalInMs)
         def incomingPublish = createAndStorePublishWithRegisteredData(publishStorage, dataStorage)
-        publishStorage.scheduleRemoval(incomingPublish, Duration.ofMillis(40))
+        publishStorage.schedulePublishRemoval(incomingPublish, Duration.ofMillis(40))
     when:
-        publishStorage.cancelScheduledRemovalIfScheduled(incomingPublish)
+        publishStorage.cancelScheduledPublishRemovalIfPresent(incomingPublish)
         waitUntil(150) {
           publishStorage.scheduledRemovals.isEmpty()
         }
@@ -298,7 +298,7 @@ class InMemoryIncomingPublishStorageTest extends UnitSpecification {
         def publishStorage = new InMemoryIncomingPublishStorage(dataStorage, cleanupIntervalInMs)
         def incomingPublish = createAndStorePublishWithRegisteredData(publishStorage, dataStorage)
     when:
-        publishStorage.scheduleRemoval(incomingPublish, Duration.ofMillis(1))
+        publishStorage.schedulePublishRemoval(incomingPublish, Duration.ofMillis(1))
         waitUntil(1000) {
           dataStorage.findById(incomingPublish.data().id()) == null
         }

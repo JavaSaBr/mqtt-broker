@@ -37,7 +37,7 @@ public abstract class AbstractIncomingPublishProcessor<U extends NetworkMqttUser
     if (!expectedUserType.isInstance(user)) {
       log.warn(user.clientId(), user.getClass(), publish.id(), 
           "[%s] Not expected user of type:[%s], publish:[%s] will be dropped"::formatted);
-      incomingPublishStorage.removeIfExist(publish);
+      incomingPublishStorage.removeIfPresent(publish);
       return;
     }
     U expectedUser = expectedUserType.cast(user);
@@ -45,7 +45,7 @@ public abstract class AbstractIncomingPublishProcessor<U extends NetworkMqttUser
     if (session == null) {
       log.warn(user.clientId(), publish.id(), 
           "[%s] Session is already closed, publish:[%s] will be dropped"::formatted);
-      incomingPublishStorage.removeIfExist(publish);
+      incomingPublishStorage.removeIfPresent(publish);
       return;
     }
     if (validateImpl(expectedUser, session, publish)) {
@@ -53,7 +53,7 @@ public abstract class AbstractIncomingPublishProcessor<U extends NetworkMqttUser
       log.debug(user.clientId(), publish.id(), "[%s] Finished processing valid publish:[%s]"::formatted);
     } else {
       log.debug(user.clientId(), publish.id(), "[%s] Remove invalid publish:[%s]"::formatted);
-      incomingPublishStorage.removeIfExist(publish);
+      incomingPublishStorage.removeIfPresent(publish);
     }
   }
 
@@ -69,17 +69,17 @@ public abstract class AbstractIncomingPublishProcessor<U extends NetworkMqttUser
   protected void dispatchToSubscriber(U user, NetworkMqttSession session, IncomingPublish publish) {
     log.debug(user.clientId(), publish.id(), "[%s] Started dispatching publish:[%s]"::formatted);
     // mark + 1 during dispatching process
-    incomingPublishStorage.increaseConsumerCount(publish, 1);
+    incomingPublishStorage.incrementConsumerCount(publish, 1);
     
     if (publish.retained()) {
       // to avoid auto-removing retained publish we should add +1 long time consumer
       boolean cleanupRetained = publish.data().isPayloadEmpty();
       if (!cleanupRetained) {
-        incomingPublishStorage.increaseConsumerCount(publish, 1);
+        incomingPublishStorage.incrementConsumerCount(publish, 1);
       }
       IncomingPublish prevRetainedPublish = retainPublishService.retain(publish);
       if (prevRetainedPublish != null) {
-        incomingPublishStorage.decreaseConsumerCount(prevRetainedPublish, 1);
+        incomingPublishStorage.decrementConsumerCount(prevRetainedPublish, 1);
       }
     }
 
@@ -91,7 +91,7 @@ public abstract class AbstractIncomingPublishProcessor<U extends NetworkMqttUser
     }
 
     int matchedSubscribers = subscribers.size();
-    incomingPublishStorage.increaseConsumerCount(publish, matchedSubscribers);
+    incomingPublishStorage.incrementConsumerCount(publish, matchedSubscribers);
     
     int skipped = 0;
     for (SingleSubscriber subscriber : subscribers) {
@@ -105,7 +105,7 @@ public abstract class AbstractIncomingPublishProcessor<U extends NetworkMqttUser
       }
     }
     if (skipped > 0) {
-      incomingPublishStorage.decreaseConsumerCount(publish, skipped);
+      incomingPublishStorage.decrementConsumerCount(publish, skipped);
     }
     int result = matchedSubscribers - skipped;
     if (result > 0) {
@@ -118,7 +118,7 @@ public abstract class AbstractIncomingPublishProcessor<U extends NetworkMqttUser
   protected void handleNoMatchedSubscribers(U user, NetworkMqttSession session, IncomingPublish publish) {
     log.debug(user.clientId(), publish.id(), "[%s] Not found any subscriber for publish:[%s]"::formatted);
     // unmark + 1 from dispatching process
-    incomingPublishStorage.decreaseConsumerCount(publish, 1);
+    incomingPublishStorage.decrementConsumerCount(publish, 1);
   }
 
   protected void handleDispatchedToSubscribers(
@@ -129,7 +129,7 @@ public abstract class AbstractIncomingPublishProcessor<U extends NetworkMqttUser
     log.debug(user.clientId(), publish.id(), matchedSubscribers,
         "[%s] Dispatched publish:[%s] to [%s] subscribers"::formatted);
     // unmark + 1 from dispatching process
-    incomingPublishStorage.decreaseConsumerCount(publish, 1);
+    incomingPublishStorage.decrementConsumerCount(publish, 1);
   }
 
   protected PublishProcessingResult checkSubscriber(

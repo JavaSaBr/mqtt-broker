@@ -11,6 +11,8 @@ public interface NetworkMqttUser extends MqttUser {
 
   MqttConnection connection();
   
+  boolean isReleased();
+
   @Nullable 
   @Override
   NetworkMqttSession session();

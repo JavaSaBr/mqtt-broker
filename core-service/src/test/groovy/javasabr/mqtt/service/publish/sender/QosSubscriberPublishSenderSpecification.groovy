@@ -38,7 +38,7 @@ abstract class QosSubscriberPublishSenderSpecification extends IntegrationServic
         60_000,
         MqttProperties.TOPIC_ALIAS_MAX_IS_NOT_SET,
         MqttInMessage.EMPTY_USER_PROPERTIES)
-    defaultIncomingPublishStorage.increaseConsumerCount(incomingPublish, 1)
+    defaultIncomingPublishStorage.incrementConsumerCount(incomingPublish, 1)
     return incomingPublish
   }
 

@@ -93,8 +93,7 @@ public class SubscribeMqttInMessageHandler extends
     int subscriptionId = subscribeMessage.subscriptionId();
     if (subscriptionId != MqttProperties.SUBSCRIPTION_ID_IS_NOT_SET) {
       if (!connectionConfig.subscriptionIdAvailable()) {
-        log.warn(
-            user.clientId(), subscriptionId,
+        log.warn(user.clientId(), subscriptionId,
             "[%s] Provided subscriptionId:[%d] but server doesn't allow it"::formatted);
         handleSubscriptionIdNotSupported(user, session, subscribeMessage);
         return;

@@ -24,7 +24,7 @@ class SubscriptionServiceTest extends IntegrationSpecification {
   @Autowired
   InMemorySubscriptionService subscriptionService
 
-  def "should clear/restore topic subscribers after disconnect/reconnect"() {
+  def "should keep subscriptions for disconnected subscriber with enabled session"() {
     given:
         def serviceId = generateClientId("service")
         def serviceName = "SubscriptionServiceTest_1"
@@ -56,24 +56,80 @@ class SubscriptionServiceTest extends IntegrationSpecification {
         fromAsync(subscriber.disconnect())
         def subscribers2 = subscriptionService
             .findSubscribers(topicName)
-    then: "shot not find anything after disconnection"
-        subscribers2.size() == 0
-    when:
-        fromAsync(subscriber.connectWith()
-            .cleanStart(false)
-            .send())
-        def subscribers3 = subscriptionService
-            .findSubscribers(topicName)
-    then: "should find the reconnected subscriber"
-        subscribers3.size() == 1
-        def matchedSubscriber2 = subscribers3.get(0)
+    then: "should find the subscription even after disconnection"
+        subscribers2.size() == 1
+        def matchedSubscriber2 = subscribers.get(0)
         matchedSubscriber2.user() in NetworkMqttUser
     when:
         def subscription2 = matchedSubscriber2.subscription()
         def owner2 = matchedSubscriber2.user() as NetworkMqttUser
     then:
-        owner2.clientId() == serviceId
+        owner2.isReleased()
         subscription2.topicFilter() == topicFilter
+    when:
+        fromAsync(subscriber.connectWith()
+            .cleanStart(false)
+            .sessionExpiryInterval(120)
+            .send())
+        def subscribers3 = subscriptionService
+            .findSubscribers(topicName)
+    then: "should find the same reconnected subscriber"
+        subscribers3.size() == 1
+        def matchedSubscriber3 = subscribers3.get(0)
+        matchedSubscriber3.user() in NetworkMqttUser
+    when:
+        def subscription3 = matchedSubscriber3.subscription()
+        def owner3 = matchedSubscriber3.user() as NetworkMqttUser
+    then:
+        owner3.clientId() == serviceId
+        subscription3.topicFilter() == topicFilter
+    cleanup:
+        fromAsync(subscriber.disconnect())
+  }
+
+  def "should not keep subscriptions for disconnected subscriber with disabled session"() {
+    given:
+        def serviceId = generateClientId("service")
+        def serviceName = "SubscriptionServiceTest_2"
+        def subscriber = buildExternalMqtt5Client(serviceId)
+        def topicName = TopicName.valueOf("service/$serviceName/device/device1")
+        def topicFilter = TopicFilter.valueOf("service/$serviceName/device/+")
+    when:
+        fromAsync(subscriber.connectWith()
+            .cleanStart(true)
+            .sessionExpiryInterval(0)
+            .send())
+        fromAsync(subscriber.subscribeWith()
+            .topicFilter(topicFilter.rawTopic())
+            .qos(MqttQos.AT_MOST_ONCE)
+            .send())
+        def subscribers = subscriptionService
+            .findSubscribers(topicName)
+    then: "should find the subscriber"
+        subscribers.size() == 1
+        def matchedSubscriber = subscribers.get(0)
+        matchedSubscriber.user() in NetworkMqttUser
+    when:
+        def subscription = matchedSubscriber.subscription()
+        def owner = matchedSubscriber.user() as NetworkMqttUser
+    then:
+        owner.clientId() == serviceId
+        subscription.topicFilter() == topicFilter
+    when:
+        fromAsync(subscriber.disconnect())
+        def subscribers2 = subscriptionService
+            .findSubscribers(topicName)
+    then: "should not find any subscription after disconnection"
+        subscribers2.size() == 0
+    when:
+        fromAsync(subscriber.connectWith()
+            .cleanStart(true)
+            .sessionExpiryInterval(0)
+            .send())
+        def subscribers3 = subscriptionService
+            .findSubscribers(topicName)
+    then: "should not find any subscription after reconnection"
+        subscribers3.size() == 0
     cleanup:
         fromAsync(subscriber.disconnect())
   }
@@ -81,7 +137,7 @@ class SubscriptionServiceTest extends IntegrationSpecification {
   def "should not allow to subscribe on not allowed by ACL topic"() {
     given:
         def deviceId = generateClientId("device")
-        def serviceName = "SubscriptionServiceTest_2"
+        def serviceName = "SubscriptionServiceTest_3"
         def subscriber = buildExternalMqtt5Client(deviceId)
         def allowedTopic = TopicFilter.valueOf("device/$deviceId")
         def notAllowedTopic = TopicFilter.valueOf("service/$serviceName/device/+")
@@ -123,6 +179,8 @@ class SubscriptionServiceTest extends IntegrationSpecification {
         def systemId = generateClientId("system")
         def subscriber = buildExternalMqtt5Client(systemId)
         fromAsync(subscriber.connectWith()
+            .cleanStart(true)
+            .sessionExpiryInterval(0)
             .send())
         fromAsync(subscriber.subscribeWith()
             .topicFilter(topicFilter1)

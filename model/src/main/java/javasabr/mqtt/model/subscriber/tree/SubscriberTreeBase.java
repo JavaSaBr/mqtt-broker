@@ -70,6 +70,8 @@ abstract class SubscriberTreeBase extends AbstractTrieNode<SubscriberNode> {
     if (sharedSubscriber == null) {
       sharedSubscriber = new SharedSubscriber(sharedTopicFilter);
       subscribers.add(sharedSubscriber);
+    } else {
+      sharedSubscriber.removeSubscriberWithUser(user);
     }
 
     sharedSubscriber.addSubscriber(new SingleSubscriber(user, subscription));

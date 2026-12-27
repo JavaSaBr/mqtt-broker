@@ -117,11 +117,11 @@ public class InMemoryIncomingPublishStorage implements IncomingPublishStorage, C
   }
 
   @Override
-  public void removeIfExist(IncomingPublish publish) {
-    removeIfExist(publish.id());
+  public void removeIfPresent(IncomingPublish publish) {
+    removeIfPresent(publish.id());
   }
 
-  private void removeIfExist(UUID publishId) {
+  private void removeIfPresent(UUID publishId) {
     IncomingPublish wasRemoved;
     long stamp = storedPublishes.writeLock();
     try {
@@ -150,7 +150,7 @@ public class InMemoryIncomingPublishStorage implements IncomingPublishStorage, C
   }
 
   @Override
-  public void increaseConsumerCount(IncomingPublish publish, int count) {
+  public void incrementConsumerCount(IncomingPublish publish, int count) {
     if (count < 1) {
       throw new IllegalArgumentException("Consumers count should be positive");
     }
@@ -173,7 +173,7 @@ public class InMemoryIncomingPublishStorage implements IncomingPublishStorage, C
   }
 
   @Override
-  public void decreaseConsumerCount(IncomingPublish publish, int count) {
+  public void decrementConsumerCount(IncomingPublish publish, int count) {
     if (count < 1) {
       throw new IllegalArgumentException("Consumers count should be positive");
     }
@@ -204,7 +204,7 @@ public class InMemoryIncomingPublishStorage implements IncomingPublishStorage, C
   }
 
   @Override
-  public void scheduleRemoval(IncomingPublish publish, Duration delay) {
+  public void schedulePublishRemoval(IncomingPublish publish, Duration delay) {
     if (!containsById(publish.id())) {
       throw new UnknownPublishStorageException("Unknown publish:[%s]".formatted(publish.id()), publish.id());
     }
@@ -224,7 +224,7 @@ public class InMemoryIncomingPublishStorage implements IncomingPublishStorage, C
   }
 
   @Override
-  public void cancelScheduledRemoval(IncomingPublish publish) {
+  public void cancelScheduledPublishRemoval(IncomingPublish publish) {
     log.debug(publish.id(), "Cancel scheduled removal for publish:[%s]"::formatted);
     long stamp = scheduledRemovals.writeLock();
     try {
@@ -239,7 +239,7 @@ public class InMemoryIncomingPublishStorage implements IncomingPublishStorage, C
   }
 
   @Override
-  public void cancelScheduledRemovalIfScheduled(IncomingPublish publish) {
+  public void cancelScheduledPublishRemovalIfPresent(IncomingPublish publish) {
     log.debug(publish.id(), "Cancel scheduled removal for publish:[%s] if it exists"::formatted);
     long stamp = scheduledRemovals.writeLock();
     try {
@@ -279,7 +279,7 @@ public class InMemoryIncomingPublishStorage implements IncomingPublishStorage, C
             publishId,
             MutableRefToRefDictionary::remove);
         if (removedFromMap != null) {
-          removeIfExist(publishId);
+          removeIfPresent(publishId);
         }
       }
       localContainer.clear();
