@@ -11,6 +11,7 @@ public record MqttClientConnectionConfig(
     int maxMessageSize,
     int topicAliasMaxValue,
     int keepAlive,
+    boolean persistedSession,
     boolean requestResponseInformation,
     boolean requestProblemInformation) {
 
@@ -28,10 +29,6 @@ public record MqttClientConnectionConfig(
 
   public boolean sharedSubscriptionAvailable() {
     return server.sharedSubscriptionAvailable();
-  }
-
-  public boolean sessionsEnabled() {
-    return server.sessionsEnabled();
   }
 
   public int maxTopicLevels() {

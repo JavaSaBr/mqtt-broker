@@ -12,6 +12,7 @@ import javasabr.mqtt.network.message.out.ConnectAckMqtt311OutMessage;
 import javasabr.mqtt.network.message.out.MqttOutMessage;
 import javasabr.mqtt.network.session.NetworkMqttSession;
 import javasabr.mqtt.network.user.ConfigurableNetworkMqttUser;
+import javasabr.rlib.common.util.StringUtils;
 import lombok.AccessLevel;
 import lombok.CustomLog;
 import lombok.Getter;
@@ -106,6 +107,11 @@ public abstract class AbstractNetworkMqttUser implements ConfigurableNetworkMqtt
   }
 
   @Override
+  public boolean isReleased() {
+    return released.get();
+  }
+
+  @Override
   public MqttClientConnectionConfig connectionConfig() {
     return connection.clientConnectionConfig();
   }
@@ -113,5 +119,16 @@ public abstract class AbstractNetworkMqttUser implements ConfigurableNetworkMqtt
   @Override
   public String toString() {
     return DebugUtils.toJsonString(this);
+  }
+
+  @Override
+  public boolean equals(Object another) {
+    return another instanceof AbstractNetworkMqttUser anotherUser 
+        && StringUtils.equals(clientId, anotherUser.clientId);
+  }
+
+  @Override
+  public int hashCode() {
+    return clientId.hashCode();
   }
 }

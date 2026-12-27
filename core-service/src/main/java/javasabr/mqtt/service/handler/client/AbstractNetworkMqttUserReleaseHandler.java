@@ -8,7 +8,6 @@ import javasabr.mqtt.network.user.ConfigurableNetworkMqttUser;
 import javasabr.mqtt.service.ClientIdRegistry;
 import javasabr.mqtt.service.SubscriptionService;
 import javasabr.mqtt.service.session.MqttSessionService;
-import javasabr.rlib.common.util.StringUtils;
 import lombok.AccessLevel;
 import lombok.CustomLog;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +26,7 @@ public abstract class AbstractNetworkMqttUserReleaseHandler<T extends AbstractNe
 
   @Override
   public Mono<?> release(ConfigurableNetworkMqttUser user) {
-    var clientId = user.clientId();
+    String clientId = user.clientId();
     //noinspection unchecked
     return releaseImpl((T) user)
         .doOnNext(_ -> log.info(clientId, "[%s] Client was released"::formatted));
@@ -35,17 +34,11 @@ public abstract class AbstractNetworkMqttUserReleaseHandler<T extends AbstractNe
 
   protected Mono<?> releaseImpl(T user) {
     String clientId = user.clientId();
-    if (StringUtils.isEmpty(clientId)) {
-      log.warn(user.ipAddress(), "[%s] Client is already released or rejected"::formatted);
-      return Mono.empty();
-    }
-    user.clientId(StringUtils.EMPTY);
-    
     NetworkMqttSession session = user.session();
     Mono<?> asyncActions = null;
     if (session != null) {
       MqttClientConnectionConfig connectionConfig = user.connectionConfig();
-      if (connectionConfig.sessionsEnabled()) {
+      if (connectionConfig.persistedSession()) {
         asyncActions = sessionService.store(clientId, session);
       } else {
         // so if sessions is disabled we should clear subscriptions and all pending publishes

@@ -165,10 +165,7 @@ public class ConnectInMqttInMessageHandler
     }
   }
 
-  private void resolveClientConnectionConfig(
-      ConfigurableNetworkMqttUser user,
-      ConnectMqttInMessage message) {
-
+  private void resolveClientConnectionConfig(ConfigurableNetworkMqttUser user, ConnectMqttInMessage message) {
     MqttConnection connection = user.connection();
     MqttServerConnectionConfig serverConfig = connection.serverConnectionConfig();
 
@@ -191,15 +188,21 @@ public class ConnectInMqttInMessageHandler
                              ? MqttProperties.TOPIC_ALIAS_MAX_DISABLED
                              : Math.min(message.topicAliasMaxValue(), serverConfig.topicAliasMaxValue());
 
+    Duration sessionExpiryInterval = resolveSessionExpiryInterval(message, serverConfig);
+    
+    // calculate if persisted session van be used
+    var persistedSession = sessionExpiryInterval != MqttProperties.SESSION_EXPIRY_DURATION_DISABLED;
+
     connection.configure(new MqttClientConnectionConfig(
         serverConfig,
         serverConfig.maxQos(),
         message.mqttVersion(),
-        resolveSessionExpiryInterval(message, serverConfig),
+        sessionExpiryInterval,
         receiveMaxPublishes,
         maxMessageSize,
         topicAliasMaxValue,
         keepAlive,
+        persistedSession,
         message.requestResponseInformation(),
         message.requestProblemInformation()));
   }
@@ -258,7 +261,9 @@ public class ConnectInMqttInMessageHandler
             requestedKeepAlive,
             requestedReceiveMaxPublishes);
 
-    subscriptionService.restoreSubscriptions(user, session);
+    if (sessionRestored) {
+      subscriptionService.restoreSubscriptions(user, session);
+    }
 
     return Mono.fromFuture(user
         .sendAsync(connectAck)
