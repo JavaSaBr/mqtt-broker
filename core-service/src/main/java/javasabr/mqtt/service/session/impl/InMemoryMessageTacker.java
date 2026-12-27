@@ -41,16 +41,16 @@ public class InMemoryMessageTacker implements MessageTacker {
 
   @Override
   public void add(int messageId, MqttMessageType messageType) {
-    add(messageId, messageType, (ReasonCode) null);
+    addWithReasonCode(messageId, messageType, (ReasonCode) null);
   }
 
   @Override
-  public void add(int messageId, MqttMessageType messageType, @Nullable ReasonCode reasonCode) {
+  public void addWithReasonCode(int messageId, MqttMessageType messageType, @Nullable ReasonCode reasonCode) {
     add(messageId, messageType, reasonCode, null);
   }
 
   @Override
-  public void add(int messageId, MqttMessageType messageType, @Nullable Duration expiration) {
+  public void addWithExpiration(int messageId, MqttMessageType messageType, @Nullable Duration expiration) {
     add(messageId, messageType, null, expiration);
   }
 

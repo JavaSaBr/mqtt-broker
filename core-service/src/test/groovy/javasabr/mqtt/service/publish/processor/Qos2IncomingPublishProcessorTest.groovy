@@ -211,7 +211,7 @@ class Qos2IncomingPublishProcessorTest extends QosIncomingPublishProcessorTest {
         def expectedMessageId = 35
         def session = user.session()
         def inMessageTracker = session.inMessageTracker()
-        inMessageTracker.add(expectedMessageId, MqttMessageType.PUBLISH, PublishReceivedReasonCode.NO_MATCHING_SUBSCRIBERS)
+        inMessageTracker.addWithReasonCode(expectedMessageId, MqttMessageType.PUBLISH, PublishReceivedReasonCode.NO_MATCHING_SUBSCRIBERS)
         def incomingPublish = preparePublish(
             expectedMessageId, 
             QoS.EXACTLY_ONCE,

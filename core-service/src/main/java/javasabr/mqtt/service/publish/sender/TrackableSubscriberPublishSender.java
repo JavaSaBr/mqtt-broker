@@ -17,6 +17,7 @@ import javasabr.mqtt.network.impl.ExternalNetworkMqttUser;
 import javasabr.mqtt.network.message.out.MqttOutMessage;
 import javasabr.mqtt.service.MessageOutFactoryService;
 import javasabr.mqtt.service.publish.IncomingPublishStorage;
+import javasabr.mqtt.service.publish.exception.UnknownPublishStorageException;
 import javasabr.rlib.collections.array.IntArray;
 import lombok.AccessLevel;
 import lombok.CustomLog;
@@ -121,7 +122,7 @@ public abstract class TrackableSubscriberPublishSender extends
       MqttMessageType trackedMessageType,
       MqttMessageType expectedTrackedMessageType,
       OutgoingPublish outgoingPublish) {
-    incomingPublishStorage.decrementConsumerCount(outgoingPublish.source(), 1);
+    tryToDecrementConsumerCount(user, outgoingPublish);
     String reason = MqttProtocolErrors.UNEXPECTED_FLOW_STATE.formatted(
         trackedMessageType,
         expectedTrackedMessageType);
@@ -136,7 +137,7 @@ public abstract class TrackableSubscriberPublishSender extends
       TrackableMqttMessage receivedMessage,
       MqttMessageType expectedMessageType,
       OutgoingPublish outgoingPublish) {
-    incomingPublishStorage.decrementConsumerCount(outgoingPublish.source(), 1);
+    tryToDecrementConsumerCount(user, outgoingPublish);
     String reason = MqttProtocolErrors.UNEXPECTED_RESPONSE_MESSAGE.formatted(
         receivedMessage.messageType(),
         expectedMessageType);
@@ -144,5 +145,14 @@ public abstract class TrackableSubscriberPublishSender extends
         .resolveFactory(user)
         .newDisconnect(user, DisconnectReasonCode.PROTOCOL_ERROR, reason);
     user.closeWithReason(reasonMessage);
+  }
+  
+  private void tryToDecrementConsumerCount(MqttUser user, OutgoingPublish outgoingPublish) {
+    try {
+      incomingPublishStorage.decrementConsumerCount(outgoingPublish.source(), 1);
+    } catch (UnknownPublishStorageException ex) {
+      log.error(user.clientId(), outgoingPublish.source().id(),
+          "[%s] Outgoing message:[%s] doesn't exist"::formatted);
+    }
   }
 }
